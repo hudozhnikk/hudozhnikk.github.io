@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Сжатие изображений</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+    <div class="background"></div>
+    <main class="container">
+        <header class="hero card">
+            <div>
+                <p class="eyebrow">Быстро и без лишних настроек</p>
+                <h1>Сжатие изображений</h1>
+                <p class="lede">Загрузите файл, выберите качество и сразу получите сжатый JPEG с предварительным просмотром и статистикой.</p>
+            </div>
+            <div class="pillars">
+                <div class="pillar">
+                    <span class="pill-label">Поддержка форматов</span>
+                    <strong>Все, что открывает Pillow</strong>
+                </div>
+                <div class="pillar">
+                    <span class="pill-label">Вывод</span>
+                    <strong>Единый JPEG для стабильного веса</strong>
+                </div>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flash">
+                {% for message in messages %}
+                    <li>{{ message }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <form method="post" enctype="multipart/form-data" class="card form-grid">
+            <div class="field">
+                <label for="image">Выберите изображение</label>
+                <p class="hint">Поддерживаются PNG, JPEG, WEBP и другие форматы.</p>
+                <input type="file" name="image" id="image" accept="image/*" required />
+            </div>
+
+            <div class="field inline">
+                <div>
+                    <label for="quality">Качество (10-95)</label>
+                    <p class="hint">Чем меньше число, тем сильнее сжатие.</p>
+                </div>
+                <input type="number" name="quality" id="quality" min="10" max="95" value="70" required />
+            </div>
+
+            <button type="submit">Сжать изображение</button>
+        </form>
+
+        {% if stats and preview %}
+            <section class="card results">
+                <div>
+                    <h2>Результаты</h2>
+                    <ul>
+                        <li><strong>Исходный размер:</strong> {{ stats.original_size }}</li>
+                        <li><strong>После сжатия:</strong> {{ stats.compressed_size }}</li>
+                        <li><strong>Качество JPEG:</strong> {{ stats.quality }}</li>
+                        <li><strong>Формат вывода:</strong> {{ stats.format }}</li>
+                    </ul>
+                    <a class="download" href="data:image/jpeg;base64,{{ preview }}" download="compressed.jpg">Скачать сжатый файл</a>
+                </div>
+                <div class="preview">
+                    <div class="badge">Предпросмотр</div>
+                    <img src="data:image/jpeg;base64,{{ preview }}" alt="Сжатое изображение" />
+                </div>
+            </section>
+        {% endif %}
+    </main>
+</body>
+</html>
