@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Сжатие изображений</title>
+    <link rel="stylesheet" href="static/styles.css" />
+</head>
+<body>
+    <div class="background"></div>
+    <main class="container">
+        <header class="hero card">
+            <div>
+                <p class="eyebrow">Быстро и без лишних настроек</p>
+                <h1>Сжатие изображений</h1>
+                <p class="lede">Загрузите файл, выберите качество и сразу получите сжатый JPEG с предварительным просмотром и статистикой прямо в браузере.</p>
+            </div>
+            <div class="pillars">
+                <div class="pillar">
+                    <span class="pill-label">Поддержка форматов</span>
+                    <strong>PNG, JPEG, WEBP и другие</strong>
+                </div>
+                <div class="pillar">
+                    <span class="pill-label">Работает без сервера</span>
+                    <strong>Сжатие выполняет ваш браузер</strong>
+                </div>
+            </div>
+        </header>
+
+        <ul class="flash" id="flash" hidden></ul>
+
+        <form id="compress-form" class="card form-grid">
+            <div class="field">
+                <label for="image">Выберите изображение</label>
+                <p class="hint">Поддерживаются PNG, JPEG, WEBP и другие форматы.</p>
+                <input type="file" name="image" id="image" accept="image/*" required />
+            </div>
+
+            <div class="field inline">
+                <div>
+                    <label for="quality">Качество (10-95)</label>
+                    <p class="hint">Чем меньше число, тем сильнее сжатие.</p>
+                </div>
+                <input type="number" name="quality" id="quality" min="10" max="95" value="70" required />
+            </div>
+
+            <button type="submit">Сжать изображение</button>
+        </form>
+
+        <section class="card results" id="results" hidden>
+            <div>
+                <h2>Результаты</h2>
+                <ul>
+                    <li><strong>Исходный размер:</strong> <span id="original-size">—</span></li>
+                    <li><strong>После сжатия:</strong> <span id="compressed-size">—</span></li>
+                    <li><strong>Качество JPEG:</strong> <span id="quality-value">—</span></li>
+                    <li><strong>Формат вывода:</strong> <span id="format-value">JPEG</span></li>
+                </ul>
+                <a class="download" id="download" href="#" download="compressed.jpg">Скачать сжатый файл</a>
+            </div>
+            <div class="preview">
+                <div class="badge">Предпросмотр</div>
+                <img id="preview-image" src="" alt="Сжатое изображение" />
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById('compress-form');
+        const flash = document.getElementById('flash');
+        const results = document.getElementById('results');
+        const previewImage = document.getElementById('preview-image');
+        const downloadLink = document.getElementById('download');
+        const originalSizeEl = document.getElementById('original-size');
+        const compressedSizeEl = document.getElementById('compressed-size');
+        const qualityValueEl = document.getElementById('quality-value');
+
+        function showFlash(message) {
+            flash.innerHTML = `<li>${message}</li>`;
+            flash.hidden = false;
+        }
+
+        function hideFlash() {
+            flash.hidden = true;
+            flash.innerHTML = '';
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('Не удалось прочитать файл.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = () => reject(new Error('Не удалось загрузить изображение.'));
+                image.src = src;
+            });
+        }
+
+        async function compressToJpeg(dataUrl, quality) {
+            const image = await loadImage(dataUrl);
+            const canvas = document.createElement('canvas');
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0);
+            return canvas.toDataURL('image/jpeg', quality / 100);
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            hideFlash();
+
+            const fileInput = document.getElementById('image');
+            const qualityInput = document.getElementById('quality');
+            const file = fileInput.files[0];
+            const quality = Number(qualityInput.value);
+
+            if (!file) {
+                showFlash('Пожалуйста, выберите изображение для сжатия.');
+                return;
+            }
+
+            if (!Number.isFinite(quality) || quality < 10 || quality > 95) {
+                showFlash('Качество должно быть числом от 10 до 95.');
+                return;
+            }
+
+            try {
+                const originalSizeKb = file.size / 1024;
+                const originalDataUrl = await readFileAsDataUrl(file);
+                const compressedDataUrl = await compressToJpeg(originalDataUrl, quality);
+
+                const compressedByteString = atob(compressedDataUrl.split(',')[1]);
+                const compressedLength = compressedByteString.length;
+                const compressedSizeKb = compressedLength / 1024;
+
+                originalSizeEl.textContent = `${originalSizeKb.toFixed(1)} KB`;
+                compressedSizeEl.textContent = `${compressedSizeKb.toFixed(1)} KB`;
+                qualityValueEl.textContent = quality;
+
+                previewImage.src = compressedDataUrl;
+                downloadLink.href = compressedDataUrl;
+                results.hidden = false;
+            } catch (error) {
+                showFlash(error.message || 'Не удалось сжать изображение.');
+            }
+        });
+    </script>
+</body>
+</html>
